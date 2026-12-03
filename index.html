@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <title>Our Museum — Interactive 3D Exploration</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <canvas id="museum-canvas" aria-label="Interactive 3D Museum"></canvas>
+
+      <!-- Clean Exploration HUD (No loading screen blocking movement!) -->
+      <div class="hud">
+        <header class="hud-top">
+          <div class="hud-status-group">
+            <div class="hud-pill hud-zone-pill">
+              <span class="dot" aria-hidden="true"></span>
+              <span id="zone-label">Main Atrium</span>
+            </div>
+            <div class="hud-pill hud-progress-pill" id="progress-label">
+              Memories 0/12 · Notes 0/4
+            </div>
+          </div>
+
+          <div class="hud-controls-group">
+            <div class="hud-pill hud-desktop-legend" id="controls-legend">
+              WASD/Arrows Move · Shift Run · Click/Drag Look · E Interact
+            </div>
+            <button id="sound-btn" type="button" class="hud-pill hud-btn" aria-label="Toggle music">
+              ♪ <span id="sound-text">Music</span>
+            </button>
+            <button id="fullscreen-btn" type="button" class="hud-pill hud-btn" aria-label="Toggle fullscreen">
+              ⛶
+            </button>
+          </div>
+        </header>
+
+        <!-- Dynamic Proximity Interaction Prompt -->
+        <div id="interact-prompt" class="interact-prompt" hidden>
+          <button id="interact-btn" type="button" class="btn-interact">
+            <kbd class="key-badge">E</kbd>
+            <span id="interact-label">Inspect Memory</span>
+          </button>
+        </div>
+
+        <!-- Final Celebration Message Banner (Shown after YES + Hug + Kiss) -->
+        <section id="final-banner" class="final-banner" aria-label="Celebration message" hidden>
+          <h2 class="final-banner-title">Forever Starts Now ❤️</h2>
+          <p id="final-banner-text" class="final-banner-text">
+            Every memory led us here—and the best chapters are still ahead of us.
+          </p>
+          <button id="continue-explore-btn" type="button" class="btn-continue-explore">
+            Continue Exploring
+          </button>
+        </section>
+
+        <!-- Mobile Controls: Virtual Joystick + Visible Interact & Run Buttons -->
+        <div id="mobile-controls" class="mobile-controls">
+          <div id="joystick-zone" class="joystick-zone" aria-label="Movement joystick">
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+
+          <div class="mobile-right-buttons">
+            <button id="mobile-run-btn" type="button" class="mobile-action-btn" aria-pressed="false">
+              Run
+            </button>
+            <button id="mobile-interact-btn" type="button" class="mobile-action-btn mobile-interact-btn" disabled>
+              Interact
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Native Modal Dialog: Inspect Painting / Photograph -->
+    <dialog id="inspect-dialog" class="inspect-dialog" closedby="any" aria-labelledby="inspect-title">
+      <button id="close-inspect-btn" type="button" class="dialog-close-btn" aria-label="Close memory view">×</button>
+      <figure class="inspect-figure">
+        <img id="inspect-img" src="" alt="" />
+        <figcaption class="inspect-meta">
+          <p id="inspect-wing" class="inspect-wing"></p>
+          <h1 id="inspect-title" class="inspect-title"></h1>
+          <p id="inspect-desc" class="inspect-desc"></p>
+        </figcaption>
+      </figure>
+    </dialog>
+
+    <!-- Native Modal Dialog: Hidden Romantic Pedestal Note -->
+    <dialog id="note-dialog" class="note-dialog" closedby="any" aria-labelledby="note-title">
+      <button id="close-note-btn" type="button" class="dialog-close-btn" aria-label="Close note">×</button>
+      <div class="note-card">
+        <span id="note-symbol" class="note-symbol" aria-hidden="true">✦</span>
+        <h1 id="note-title" class="note-title"></h1>
+        <p id="note-body" class="note-body"></p>
+      </div>
+    </dialog>
+
+    <!-- Native Modal Dialog: Proposal Screen -->
+    <dialog id="proposal-dialog" class="proposal-dialog" closedby="any" aria-labelledby="proposal-title">
+      <div class="proposal-frame">
+        <button id="close-proposal-btn" type="button" class="dialog-close-btn" aria-label="Close proposal dialog">×</button>
+
+        <div class="proposal-card-body">
+          <div class="cat-wrap" aria-hidden="true">
+            <svg id="cat-svg" class="cat-svg" viewBox="0 0 260 220" width="176" height="148">
+              <g class="cat-sparkles" id="cat-sparkles" hidden>
+                <path d="M56 58c-7-7-16 2-9 10l9 9 9-9c7-8-2-17-9-10z" fill="#e14968" />
+                <path d="M204 56c-7-7-16 2-9 10l9 9 9-9c7-8-2-17-9-10z" fill="#f28ca2" />
+                <path d="M38 118c-6-6-13 2-7 9l7 7 7-7c6-7-1-15-7-9z" fill="#f7b267" />
+                <path d="M222 118c-6-6-13 2-7 9l7 7 7-7c6-7-1-15-7-9z" fill="#e76f8e" />
+                <path d="M68 176c-6-6-13 2-7 9l7 7 7-7c6-7-1-15-7-9z" fill="#e76f8e" />
+                <path d="M192 176c-6-6-13 2-7 9l7 7 7-7c6-7-1-15-7-9z" fill="#f7b267" />
+                <path d="M130 14c-5-5-12 2-6 8l6 6 6-6c6-6-1-13-6-8z" fill="#e14968" />
+              </g>
+              <polygon points="82,78 70,32 114,58" fill="#fffaf7" stroke="#3b2d30" stroke-width="4.2" stroke-linejoin="round" />
+              <polygon points="178,78 190,32 146,58" fill="#fffaf7" stroke="#3b2d30" stroke-width="4.2" stroke-linejoin="round" />
+              <polygon points="86,72 78,43 107,59" fill="#f8b9c6" />
+              <polygon points="174,72 182,43 153,59" fill="#f8b9c6" />
+              <ellipse cx="130" cy="154" rx="43" ry="37" fill="#fffaf7" stroke="#3b2d30" stroke-width="4.2" />
+              <ellipse cx="130" cy="94" rx="58" ry="48" fill="#fffaf7" stroke="#3b2d30" stroke-width="4.2" />
+              <ellipse cx="94" cy="102" rx="11" ry="6.5" fill="#f698aa" opacity="0.62" />
+              <ellipse cx="166" cy="102" rx="11" ry="6.5" fill="#f698aa" opacity="0.62" />
+              <g id="cat-eyes-ask">
+                <circle cx="106" cy="90" r="6.8" fill="#2f2326" />
+                <circle cx="104" cy="87.5" r="2.3" fill="#ffffff" />
+                <circle cx="154" cy="90" r="6.8" fill="#2f2326" />
+                <circle cx="152" cy="87.5" r="2.3" fill="#ffffff" />
+                <path d="M121 103 Q125.5 109 130 103 Q134.5 109 139 103" fill="none" stroke="#2f2326" stroke-width="3.2" stroke-linecap="round" />
+              </g>
+              <g id="cat-eyes-happy" hidden>
+                <path d="M97 92 Q106 82 115 92" fill="none" stroke="#2f2326" stroke-width="4" stroke-linecap="round" />
+                <path d="M145 92 Q154 82 163 92" fill="none" stroke="#2f2326" stroke-width="4" stroke-linecap="round" />
+                <path d="M123 102 Q130 116 137 102 Z" fill="#f27d93" stroke="#2f2326" stroke-width="2.5" stroke-linejoin="round" />
+              </g>
+              <line x1="78" y1="90" x2="56" y2="85" stroke="#3b2d30" stroke-width="2.4" stroke-linecap="round" />
+              <line x1="77" y1="100" x2="55" y2="102" stroke="#3b2d30" stroke-width="2.4" stroke-linecap="round" />
+              <line x1="182" y1="90" x2="204" y2="85" stroke="#3b2d30" stroke-width="2.4" stroke-linecap="round" />
+              <line x1="183" y1="100" x2="205" y2="102" stroke="#3b2d30" stroke-width="2.4" stroke-linecap="round" />
+              <path d="M130 172 C104 154 104 132 121 132 C127 132 130 137 130 140 C130 137 133 132 139 132 C156 132 156 154 130 172 Z" fill="#d83a5c" />
+              <ellipse cx="107" cy="150" rx="11" ry="8" transform="rotate(20 107 150)" fill="#fffaf7" stroke="#3b2d30" stroke-width="3.5" />
+              <ellipse cx="153" cy="150" rx="11" ry="8" transform="rotate(-20 153 150)" fill="#fffaf7" stroke="#3b2d30" stroke-width="3.5" />
+            </svg>
+          </div>
+
+          <h1 id="proposal-title" class="proposal-title">Will You Marry Me? 🥺❤️</h1>
+          <p id="proposal-subtitle" class="proposal-subtitle" aria-live="polite"></p>
+          <p id="proposal-signature" class="proposal-signature" hidden></p>
+
+          <div id="proposal-buttons" class="proposal-buttons">
+            <button id="yes-btn" type="button" class="btn-proposal-yes" autofocus>YES ❤️</button>
+            <button id="no-btn" type="button" class="btn-proposal-no">NO</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
